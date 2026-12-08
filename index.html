@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>扶桑の栄光</title>
+<style>
+html,body{height:100%;margin:0;background:#000;overflow:hidden;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#f1e2c6}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.bar{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:2}
+#b1{top:0}#b2{bottom:0}
+#cap{position:fixed;left:0;right:0;bottom:13vh;text-align:center;font-size:clamp(14px,2.3vw,24px);letter-spacing:.25em;text-shadow:0 2px 10px #000;z-index:3;opacity:0;transition:opacity .8s}
+#ttl{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3;opacity:0;transition:opacity 1.2s;pointer-events:none;text-shadow:0 4px 24px #000}
+#ttl b{font-size:clamp(34px,9vw,104px);letter-spacing:.3em;font-weight:900;margin-right:-.3em}
+#ttl i{font-style:normal;font-size:clamp(14px,2.6vw,26px);letter-spacing:.8em;margin:.8em -.8em 0 0}
+#hud{position:fixed;left:4vw;bottom:13.5vh;z-index:3;font-size:clamp(12px,1.8vw,18px);letter-spacing:.12em;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .6s;border-left:3px solid #c33;padding-left:.8em}#hud b{font-size:1.5em;letter-spacing:.3em}
+#loc{position:fixed;left:4vw;top:13vh;z-index:3;font-size:clamp(11px,1.6vw,16px);letter-spacing:.12em;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .8s;line-height:1.7}
+#cap small{font-size:.65em;letter-spacing:.05em;opacity:.85}
+#ov{position:fixed;inset:0;z-index:3;pointer-events:none;font-family:monospace;color:#6f6}
+.rad{position:absolute;left:50%;top:50%;width:min(70vh,70vw);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#031208;border:6px solid #2a3a2a;overflow:hidden;box-shadow:0 0 60px #0f0 inset}
+.rad:before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(transparent 0 11%,#1f58 11% 11.5%)}
+.sw{position:absolute;inset:0;background:conic-gradient(from 0deg,#3f45 0,#0000 25%);animation:sp 3s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.rad u{position:absolute;width:6px;height:6px;border-radius:50%;background:#7f7;box-shadow:0 0 8px #7f7}.rad small{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap}
+.hl,.ms{position:absolute;font-size:clamp(14px,2.2vw,24px)}.hl{left:5vw;top:13vh;color:#fff}.hl b{color:#f33;animation:bk 1s steps(2) infinite}@keyframes bk{50%{opacity:0}}
+.ms{inset:0;display:flex;align-items:center;justify-content:center;color:#f44}.ms i{width:18vmin;height:18vmin;border:3px solid #f44;position:absolute}.ms{padding-top:24vmin}
+#flash{position:fixed;inset:0;background:#fff;z-index:4;pointer-events:none;opacity:0}
+#fade{position:fixed;inset:0;background:#000;z-index:4;pointer-events:none;opacity:1}
+#end{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;font-size:clamp(24px,5vw,64px);text-align:center;letter-spacing:.3em;opacity:0;pointer-events:none;transition:opacity 1s}
+#go{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;font:inherit;font-size:clamp(18px,3vw,28px);letter-spacing:.4em;padding:.8em 1.6em .8em 2em;background:rgba(0,0,0,.55);color:#f1e2c6;border:1px solid #f1e2c6;cursor:pointer}
+#go:hover,#go:focus-visible{background:#f1e2c6;color:#1a1410;outline:none}
+#ui{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:7;display:none;gap:6px}
+#ui button{font:inherit;width:36px;height:36px;background:rgba(0,0,0,.5);color:#f1e2c6;border:1px solid rgba(241,226,198,.5);cursor:pointer}
+#ui button:focus-visible{outline:2px solid #f1e2c6}
+</style></head><body>
+<div class="bar" id="b1"></div><div class="bar" id="b2"></div>
+<div id="ttl"><b>扶桑の栄光</b><i>DAWN OVER NEW YORK 1942</i></div>
+<div id="cap"></div><div id="end">1942 – 2026<br>— FIN —</div><div id="fade"></div><div id="flash"></div><div id="hud"></div><div id="loc"></div><div id="ov"></div>
+<button id="go">上映開始</button>
+<div id="ui"><input type="range" id="sk" min="0" max="360" step="1" value="0" style="width:min(40vw,320px)"><button id="bp" title="一時停止">Ⅱ</button><button id="bm" title="音">♪</button><button id="br" title="最初から">↺</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),V=THREE.Vector3,TT=360;
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd69a78,200,1800);
+const cam=new THREE.PerspectiveCamera(46,1,1,4000);
+function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+let wt=0,mov=0,playing=false,paused=false,mute=false,AC,NB;
+// sky
+const sc=document.createElement('canvas');sc.width=2;sc.height=256;{const g=sc.getContext('2d'),r=g.createLinearGradient(0,0,0,256);[[0,'#0a1128'],[.3,'#2c3a66'],[.44,'#a05a6a'],[.5,'#ff7b54'],[1,'#ff7b54']].forEach(a=>r.addColorStop(a[0],a[1]));g.fillStyle=r;g.fillRect(0,0,2,256)}
+const sky=new THREE.Mesh(new THREE.SphereGeometry(3000,24,16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),side:THREE.BackSide,fog:false,depthWrite:false}));sky.renderOrder=-2;scene.add(sky);
+const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.4,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const sun=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,color:0xffe0a8,blending:THREE.AdditiveBlending,fog:false,transparent:true}));sun.scale.set(700,700,1);sun.position.set(700,170,-2400);scene.add(sun);
+const dl=new THREE.DirectionalLight(0xffb98a,1.1);dl.position.set(700,170,-2400);scene.add(dl);
+const fill=new THREE.DirectionalLight(0x9db0cc,.7);fill.position.set(-300,200,800);scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xffc9a0,0x1a2a3a,.55));
+const fl=new THREE.PointLight(0xffb060,0,260),il=new THREE.PointLight(0xff8040,0,420);scene.add(fl,il);
+// city
+const Hh=(x,z)=>z>-400?-3:2+Math.random()*(Math.abs(x+50)<350?55:22);
+{const g=new THREE.Mesh(new THREE.PlaneGeometry(3000,760),new THREE.MeshPhongMaterial({color:0x3b3e44,flatShading:true}));g.rotation.x=-Math.PI/2;g.position.set(0,1,-780);scene.add(g)}
+{const N=1100,im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true,emissive:0x1c1710}),N),m=new THREE.Matrix4(),c=new THREE.Color();let n=0;
+for(let x=-640;x<640;x+=24)for(let z=-452;z>-980;z-=26){if(n>=N||Math.random()<.18)continue;const cen=Math.exp(-Math.pow((x+60)/300,2))*Math.exp((z+450)/700),h=14+Math.random()*(30+cen*110)+(Math.random()<.15*cen?100:0),w=14+Math.random()*7;m.makeScale(w,h,w*.9);m.setPosition(x+(Math.random()-.5)*5,h/2+1,z+(Math.random()-.5)*5);im.setMatrixAt(n,m);c.setHSL(.08+Math.random()*.05,.08+Math.random()*.1,.25+Math.random()*.25);im.setColorAt(n++,c)}
+im.count=n;im.frustumCulled=false;scene.add(im)}
+function tower(x,z,parts,col){let y=1;parts.forEach(a=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a[0],a[1],a[0]),new THREE.MeshPhongMaterial({color:col,flatShading:true,emissive:0x1c1710}));m.position.set(x,y+a[1]/2,z);scene.add(m);y+=a[1]})}
+tower(70,-560,[[26,140],[18,50],[11,40],[3,45]],0xb8b0a0);
+{const w=new THREE.Mesh(new THREE.CylinderGeometry(7,17,250,4),new THREE.MeshPhongMaterial({color:0x9fb0c0,flatShading:true,emissive:0x141820}));w.rotation.y=Math.PI/4;w.position.set(-140,126,-500);scene.add(w);const sp=new THREE.Mesh(new THREE.CylinderGeometry(.6,.9,45,5),w.material);sp.position.set(-140,275,-500);scene.add(sp)}
+const stg=new THREE.Group(),rub=new THREE.Group(),stat={position:new V(-170,38,-230),isStatue:1};scene.add(stg,rub);rub.visible=false;for(let i=0;i<7;i++){const r=new THREE.Mesh(new THREE.BoxGeometry(4+Math.random()*5,3,4+Math.random()*5),new THREE.MeshPhongMaterial({color:0x4f7a6c,flatShading:true}));r.position.set(-170+(Math.random()-.5)*26,3,-230+(Math.random()-.5)*26);r.rotation.set(Math.random(),Math.random(),Math.random());rub.add(r)}
+{const G=new THREE.MeshPhongMaterial({color:0x5f9e8a,flatShading:true}),L=(g,x,y,z,m)=>{const o=new THREE.Mesh(g,m||G);o.position.set(x,y,z);stg.add(o);return o};
+L(new THREE.CylinderGeometry(28,32,3,16),-170,1,-230,new THREE.MeshPhongMaterial({color:0x56633f,flatShading:true}));
+L(new THREE.BoxGeometry(11,13,11),-170,9,-230,new THREE.MeshPhongMaterial({color:0x8a8478,flatShading:true}));
+L(new THREE.CylinderGeometry(2.2,3.6,17,8),-170,24,-230);L(new THREE.SphereGeometry(2.3,8,6),-170,34.5,-230);
+const a=L(new THREE.CylinderGeometry(.7,.8,13,6),-167.5,39,-230);a.rotation.z=-.25;L(new THREE.SphereGeometry(1.3,6,5),-165.5,46,-230,new THREE.MeshBasicMaterial({color:0xffb040}))}
+// water
+const wg=new THREE.PlaneGeometry(3200,2200,150,150);wg.rotateX(-Math.PI/2);const wp=wg.attributes.position,wx=Float32Array.from({length:wp.count},(_,i)=>wp.getX(i)),wz=Float32Array.from({length:wp.count},(_,i)=>wp.getZ(i)+670);
+const water=new THREE.Mesh(wg,new THREE.MeshPhongMaterial({color:0x1b3850,specular:0xffb070,shininess:70,flatShading:true}));water.position.z=670;scene.add(water);
+let ST=1,FG=0;const wy=(x,z,t)=>(1+ST*1.3)*(Math.sin(x*.045+t*1.1)*.9+Math.sin(z*.06+t*1.4)*.7+Math.sin((x+z)*.025+t*.6)*1.3);
+// ships
+const K=.45,SP={yam:[263,39,1,3,[.3,.2,-.22],[-.03],0,1.1],nag:[225,34,.85,2,[.28,.18,-.16,-.27],[-.03,-.1],0,1.2],kon:[222,31,.75,2,[.27,.17,-.17,-.27],[-.04,-.11],0,1.1],sho:[257,29,0,0,[],[],1,1],jun:[219,27,0,0,[],[],1,1],zui:[205,18,0,0,[],[],1,.8],tak:[204,19,.4,2,[.3,.22,.14,-.2,-.28],[-.02,-.09],0,1.3],myo:[201,19,.4,2,[.3,.22,.14,-.2,-.28],[-.02,-.09],0,1.4],mog:[201,20,.4,3,[.32,.24,.16,-.2,-.28],[-.03],0,1.1],ton:[201,19,.4,2,[.32,.24,.16,.08],[-.04],2,1],nga:[162,14,.25,1,[.28,.2,-.2],[-.02,-.08,-.14],0,.8],kag:[118,11,.18,2,[.28,.15,-.22],[-.05,-.12],0,.7],shi:[103,10,.18,2,[.26,.12,-.2],[-.05,-.12],0,.7],aki:[134,12,.18,2,[.3,.2,-.2,-.3],[-.06,-.14],0,.7]};
+const SPEC={yam:'基準64,000t ・ 46cm砲9門 ・ 27ノット',nag:'基準39,050t(改装後) ・ 41cm砲8門 ・ 25ノット',kon:'基準約32,000t ・ 35.6cm砲8門 ・ 30.5ノット',sho:'基準25,675t ・ 搭載72機 ・ 34ノット',jun:'基準24,150t ・ 搭載42〜48機',zui:'基準11,443t ・ 搭載30機',tak:'基準11,350t ・ 20.3cm砲10門 ・ 35ノット',myo:'20.3cm砲10門 ・ 34〜36ノット',mog:'全長201.6m ・ 20.3cm砲10門',ton:'基準11,213t ・ 20.3cm砲8門 ・ 35ノット',nga:'5,570t ・ 14cm砲7門 ・ 36ノット',kag:'基準2,065t ・ 12.7cm砲6門 ・ 35.5ノット',shi:'基準1,685t ・ 12.7cm砲5門 ・ 34ノット',aki:'基準2,701t ・ 10cm高角砲8門'};
+const FL=[['大和','戦艦','yam'],['陸奥','戦艦','nag'],['金剛','戦艦','kon'],['比叡','戦艦','kon'],['榛名','戦艦','kon'],['霧島','戦艦','kon'],['翔鶴','空母','sho'],['瑞鶴','空母','sho'],['隼鷹','空母','jun'],['瑞鳳','空母','zui'],['愛宕','重巡','tak'],['高雄','重巡','tak'],['摩耶','重巡','tak'],['妙高','重巡','myo'],['羽黒','重巡','myo'],['熊野','重巡','mog'],['鈴谷','重巡','mog'],['筑摩','重巡','ton'],['長良','軽巡','nga'],['五十鈴','軽巡','nga'],['雪風','駆逐艦','kag'],['時雨','駆逐艦','shi'],['夕立','駆逐艦','shi'],['村雨','駆逐艦','shi'],['春雨','駆逐艦','shi'],['五月雨','駆逐艦','shi'],['秋月','駆逐艦','aki'],['照月','駆逐艦','aki'],['嵐','駆逐艦','kag'],['舞風','駆逐艦','kag']];
+let fv=46,roll=0,blk=0,HW={},FLG={},tor,star,msl,nb=0,qb=0,bp=0,locC='';function ev(k,t,f){if(mov>=t&&!FLG[k]){FLG[k]=1;if(mov<t+1.5)f()}}
+const hud=$('hud'),ov=$('ov'),fc0=new THREE.Color(0xd69a78),fc1=new THREE.Color(0x27303a);let lt=0;
+function mkShip(key){const [L0,B0,cal,tb,tur,fn,kind,tw]=SP[key],L=L0*K,B=B0*K*1.1,w=B/2,fh=Math.max(1.8,B*.3),s=new THREE.Group(),b=new THREE.Group(),tips=[],M=c=>new THREE.MeshPhongMaterial({color:c,flatShading:true}),hm=M(kind==1?0x4d545b:0x5d646c),dm=M(0x7a8087),A=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);b.add(o);return o},Bx=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
+b.position.y=-fh*.35;s.add(b);
+const sh=new THREE.Shape();sh.moveTo(-L/2,-w*.8);sh.lineTo(-L/2,w*.8);sh.lineTo(L*.2,w);sh.lineTo(L*.5,w*.1);sh.lineTo(L*.5,-w*.1);sh.lineTo(L*.2,-w);sh.closePath();
+const hg=new THREE.ExtrudeGeometry(sh,{depth:fh,bevelEnabled:false}),hu=new THREE.Mesh(hg,hm),rb=new THREE.Mesh(hg,M(0x6b2b26));hu.rotation.x=rb.rotation.x=-Math.PI/2;rb.scale.set(1.01,1.01,.3);rb.position.y=-.02;b.add(hu,rb);
+const r=cal*3.2+.5;tur.forEach((tf,n)=>{const x=tf*L,o=n%2?r*.8:0,y=fh+o+r*.45;A(new THREE.CylinderGeometry(r,r*1.1,r*.9+o,12),dm,x,y-o/2,0);A(Bx(r*1.7,r*.5,r*1.8),dm,x,y+r*.45,0);
+const pv=new THREE.Group();pv.position.set(x,y+r*.4,0);pv.rotation.x=.45;b.add(pv);for(let i=0;i<tb;i++){const g=new THREE.Mesh(new THREE.CylinderGeometry(r*.11,r*.13,r*3.3,6),dm);g.rotation.x=Math.PI/2;g.position.set((i-(tb-1)/2)*r*.7,0,-r*1.7);pv.add(g)}
+const tp=new THREE.Object3D();tp.position.set(0,0,-r*3.4);pv.add(tp);tips.push(tp)});
+if(kind!=1){const ps=tur.filter(t=>t>0),ng=tur.filter(t=>t<0),tx=(kind==2||!ng.length)?-.02*L:(Math.min(...ps)+Math.max(...ng))/2*L,H=B*.2*tw;let y=fh;
+for(let i=0;i<5;i++){A(Bx(B*.3*(1-i*.14),H,B*.26*(1-i*.12)),dm,tx,y+H/2,0);if(i==2)A(Bx(B*.3,H*.3,B*.62),dm,tx,y+H*.8,0);y+=H}
+A(new THREE.CylinderGeometry(.12,.2,B*.5*tw,5),dm,tx,y+B*.25*tw,0);
+fn.forEach(f=>{const h=B*.4*tw;A(new THREE.CylinderGeometry(B*.07,B*.1,h,10),M(0x2e3236),f*L,fh+h/2,0).rotation.z=.12});
+if(kind==2)A(Bx(L*.2,.3,B*.6),M(0x555a55),-.3*L,fh+.2,0)}
+else{const dy=fh+B*.2;A(Bx(L*.84,B*.2,B*.8),hm,0,fh+B*.1,0);A(Bx(L*.9,.5,B*1.05),M(0x555a55),L*.03,dy+.25,0);A(Bx(L*.8,.06,B*.025),M(0xeeeeee),L*.03,dy+.55,0);A(Bx(L*.07,B*.22,B*.12),dm,L*.06,dy+B*.12,B*.42);A(new THREE.CylinderGeometry(B*.04,B*.05,B*.2,8),M(0x2e3236),0,dy+B*.1,B*.44);
+for(let i=0;i<7;i++)A(Bx(1.8,.4,1.4),M(0x8d9a80),-L*.3+i*L*.04,dy+.7,(i%2-.5)*B*.3)}
+s.userData={tips,rc:0,wk:0,L,sc:0,x:0};return s}
+const LN={戦艦:['a',0,150,-55,165,6.5,1],空母:['b',160,150,-255,0,0,0],重巡:['c',75,105,42,170,5,.65],軽巡:['c',75,105,42,175,4.5,.4],駆逐艦:['d',-70,85,-50,150,3.8,.4]},cn={},ships=[];
+FL.forEach(f=>{const s=mkShip(f[2]),l=LN[f[1]],n=cn[l[0]]=(cn[l[0]]==null?0:cn[l[0]]+1);Object.assign(s.userData,{x0:l[3]-n*l[2],z0:l[1],t0:l[4]+n*(l[0]=='d'?.3:.45),gap:l[5],sc:l[6],dd:l[0]=='d'});s.userData.x=s.userData.x0;scene.add(s);ships.push(s)});
+const HT={6:292,7:296,10:301,11:304,22:307,28:310,1:318,0:322};ships.forEach((s,i)=>s.userData.hitT=HT[i]||312+(i*7%23)*1.2);
+const tankers=[],planes=[],civs=[];let wv=[0,0,0],tk2=0;
+function mkTanker(x0,z0){const g=new THREE.Group(),b=new THREE.Group(),M=(c)=>new THREE.MeshPhongMaterial({color:c,flatShading:true});b.position.y=-3;g.add(b);
+const sh=new THREE.Shape();sh.moveTo(-62,-9);sh.lineTo(-62,9);sh.lineTo(50,9);sh.lineTo(64,0);sh.lineTo(50,-9);sh.closePath();
+const hu=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:13,bevelEnabled:false}),M(0x6a2e28));hu.rotation.x=-Math.PI/2;b.add(hu);
+const A=(w,h,d,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);b.add(m);return m};
+A(100,4,17.9,-10,11,0,0x20252b);A(14,22,16,-50,24,0,0xe8e8e4);A(90,1.2,1.2,0,14.2,0,0x888a8a);A(6,3,6,10,15,0,0x777);A(6,3,6,-15,15,0,0x777);
+const f=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.8,7,8),M(0xa02a22));f.position.set(-46,38,0);b.add(f);
+g.position.set(x0,0,z0);g.userData={x0,z0};g.hit=0;g.sk=0;scene.add(g);tankers.push(g)}
+mkTanker(-30,-170);mkTanker(140,-250);mkTanker(-110,-300);mkTanker(230,-190);mkTanker(0,-345);
+[1,3].forEach(n=>{const b=tankers[n].children[0];b.children.forEach(o=>{if(o.geometry.type=='BoxGeometry'&&o.geometry.parameters.width==90)o.visible=false});for(let i=0;i<9;i++)for(let j=0;j<3;j++)for(let h=0;h<3;h++){const m=new THREE.Mesh(new THREE.BoxGeometry(9.5,4.5,5),new THREE.MeshPhongMaterial({color:new THREE.Color().setHSL(Math.random(),.55,.4),flatShading:true}));m.position.set(-30+i*10.5,17+h*4.6,(j-1)*5.6);b.add(m)}});
+function mkPlane(){const g=new THREE.Group(),m=new THREE.MeshPhongMaterial({color:0x8d9a80,flatShading:true}),A=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
+A(new THREE.CylinderGeometry(.8,.45,8,8),0,0,0).rotation.x=-Math.PI/2;A(new THREE.BoxGeometry(12,.25,2),0,0,.5);A(new THREE.BoxGeometry(4,.2,1.2),0,0,3.6);A(new THREE.BoxGeometry(.2,1.8,1.2),0,1,3.6);
+const rm=new THREE.MeshBasicMaterial({color:0xcc1a1a});[-3.6,3.6].forEach(x=>{const c=new THREE.Mesh(new THREE.CircleGeometry(.8,12),rm);c.rotation.x=-Math.PI/2;c.position.set(x,.2,.5);g.add(c)});g.scale.setScalar(2);return g}
+const cm=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,2.2,.9),new THREE.MeshBasicMaterial({color:0xffffff}),240),_m=new THREE.Matrix4(),_c=new THREE.Color();cm.frustumCulled=false;scene.add(cm);
+for(let i=0;i<240;i++){civs.push({x:-420+Math.random()*900,z:-406-Math.random()*36,vx:(Math.random()-.5)*1.6,pan:0});_c.setHSL(Math.random(),.6,.5);cm.setColorAt(i,_c)}
+function civUpdate(d){civs.forEach((c,i)=>{c.x+=c.vx*d;if(c.x>560||c.x<-480)c.vx=-c.vx;_m.makeScale(1.8,1.8,1.8);_m.setPosition(c.x,2.9+Math.abs(Math.sin(wt*(c.pan?14:3)+i))*(c.pan?.9:.1),c.z);cm.setMatrixAt(i,_m)});cm.instanceMatrix.needsUpdate=true}
+function hitTk(t){if(t.isStatue){stg.visible=false;rub.visible=true;for(let j=0;j<6;j++)after(j*.15,()=>boom(t.position.clone().add(new V(rnd()*20,rnd()*15,rnd()*20)),1.4));return}const p=t.position.clone();p.y+=10;p.x+=(Math.random()-.5)*60;sp(p,new V(0,4,0),1.2,40,110,0xff9a3a,true,.9,0,0);if(!t.hit){t.hit=1;t.sk=0;const f=(t.userData.L||64)/64;[-32,0,32].forEach(o=>fires.push({p:new V(),e:0,n:0,tk:t,ox:o*f}))}}
+const bridges=[],zero=mkPlane();zero.visible=false;zero.rotation.y=Math.PI;scene.add(zero);
+function mkBridge(x,z,W,th){const g=new THREE.Group(),Bx=(w,h,d,c,px,py,pz,p)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshPhongMaterial({color:c,flatShading:true}));m.position.set(px,py,pz);p.add(m);return m};
+[-1,1].forEach(sg=>{const h=new THREE.Group();h.position.x=sg*W/4;g.add(h);Bx(W/2,2,12,0x4a4e55,0,16,0,h);Bx(8,th,10,0x8a7d6a,0,th/2,0,h);[-1,1].forEach(e=>{const c=Bx(Math.hypot(W/4,th-16),.5,.5,0x777777,e*W/8,(th+16)/2,3,h);c.rotation.z=Math.atan2(16-th,e*W/4)})});
+g.position.set(x,0,z);g.hit=0;g.sk=0;scene.add(g);bridges.push(g)}
+mkBridge(360,-385,220,52);mkBridge(-440,-330,300,66);
+function spawnPlane(w,c,k){const g=mkPlane(),car=ships[6+c];g.rotation.order='YXZ';let tk=null,tg=null,a=0;
+if(w==2){tk=bridges[(c+k)%2];g.position.set(tk.position.x+(Math.random()-.5)*160,300,tk.position.z+450);a=Math.atan2(g.position.z-tk.position.z,tk.position.x-g.position.x)}
+else{const tx=-250+Math.random()*560,tz=-470-Math.random()*180;tg=new V(tx,Hh(tx,tz),tz);g.position.set(car.userData.x+(k-1.5)*10,car.position.y+10,car.position.z)}
+scene.add(g);const p={g,w,a,age:0,d:0,tk,tg};planes.push(p);if(!HW[w])HW[w]=p}
+function air(w){for(let c=0;c<4;c++)for(let k=0;k<(c==3?3:4);k++)after(c*.25+k*.45,()=>spawnPlane(w,c,k))}
+function bolt(s){const p=s.position,pts=[];for(let i=0;i<=9;i++)pts.push(new V(p.x+(i<9?rnd()*30:0),320-(304-p.y)*i/9,p.z+(i<9?rnd()*30:0)));const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xdfeaff,fog:false}));scene.add(l);after(.2,()=>scene.remove(l));fl.position.set(p.x,p.y+30,p.z);fl.intensity=25;shake+=.8;snd(.9,700,1.6)}
+function tone(f,d,v){if(!AC||mute)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+function fol(h,b,u,tg){if(h&&!h.dead){const d=tmp.subVectors(h.m.position,h.prev).normalize();camP.copy(h.m.position).addScaledVector(d,-b);camP.y+=u;camL.copy(h.m.position).addScaledVector(d,40)}else if(tg)camL.copy(tg)}
+function seek(t){reset();mov=t;if(t>=115)tankers.forEach(k=>{k.hit=1;k.sk=Math.max(0,t-112)});if(t>=205){stg.visible=false;rub.visible=true}if(t>=249)bridges.forEach(b=>{b.hit=1;b.sk=t-249})}
+function extra(dt){
+if(mov>15&&mov<42&&mov>nb){nb=mov+.6+Math.random()*1.2;bolt(ships[[0,6,1,7,2,0][Math.random()*6|0]])}
+ev('tn',38,()=>tone(3400,7,.03));if(mov>78&&mov<95&&mov>bp){bp=mov+1.3;tone(1800,.12,.05)}
+ev('torp',99,()=>[20,21,22,23,24,25,26,27,28,29].forEach((si,j)=>after(j*.35,()=>{const s=ships[si],tk=tankers[j%5],o=shellAt(new V(s.userData.x,.8,s.position.z),tk.position.clone().add(new V(0,2,0)),3.6+Math.random()*.8,0,tk,.6);if(j==0)tor=o})));
+if(mov>118&&mov<142&&mov>qb){qb=mov+.7+Math.random()*.6;boom(new V(-300+Math.random()*700,6+Math.random()*30,-412-Math.random()*30),1.1)}
+ev('wA',145,()=>air(0));ev('wB',175,()=>air(0));ev('wC',244,()=>{for(let c=0;c<4;c++)for(let k=0;k<3;k++)after(c*.15+k*.2,()=>spawnPlane(2,c,k))});ev('wD',262,()=>air(0));
+ev('star',201,()=>{muzzle(0,0,stat);star=shells[shells.length-1]});
+ev('msl',265,()=>{const s=ships[6];msl=shellAt(new V(s.userData.x-900,2600,s.position.z+1300),s.position.clone(),26.5,0,s,1.4)});
+ships.forEach((s,i)=>{if(i!=6)ev('m'+i,s.userData.hitT-2.4,()=>shellAt(new V(s.userData.x+(Math.random()-.5)*300,480,s.position.z+280),s.position.clone(),2.4,0,s,1.3))});
+ev('mut',318,()=>{for(let j=0;j<5;j++)after(j*.2,()=>boom(ships[1].position.clone().add(new V(rnd()*40,10,rnd()*12)),1.6))});
+if(mov>262&&mov<340)for(let n=0;n<2;n++){const s=ships[Math.random()*30|0];if(s.visible)sp(s.position.clone().add(new V(rnd()*30,12,rnd()*8)),new V(rnd()*60,200+Math.random()*100,rnd()*60-30),1.1,2,1.2,0xffd070,true,1,0,0)}
+tankers.forEach(t=>{const u=t.userData;t.position.x=u.x0+1.5*Math.min(mov,120);t.position.z=u.z0;if(t.hit){t.sk+=dt;const k=Math.max(0,t.sk-2);t.rotation.x=Math.min(.5,k*.045);t.rotation.z=Math.min(.1,k*.01);t.position.y=-k*.9}else t.position.y=wy(t.position.x,t.position.z,wt)*.3});
+bridges.forEach(b=>{if(b.hit){b.sk+=dt;const k=Math.min(3,b.sk);b.children.forEach((h,i)=>{h.position.y=-k*k*2;h.rotation.z=(i?1:-1)*k*.2})}});
+for(let i=planes.length-1;i>=0;i--){const p=planes[i],g=p.g,T=p.tk?p.tk.position:p.tg;p.age+=dt;
+if(!p.d&&p.w!=2){const des=Math.atan2(g.position.z-T.z,T.x-g.position.x);let da=des-p.a;da=Math.atan2(Math.sin(da),Math.cos(da));p.a+=Math.max(-1.1*dt,Math.min(1.1*dt,da));p.bk=da}
+const v=p.w==2?150:Math.min(115,60+p.age*22);g.position.x+=Math.cos(p.a)*v*dt;g.position.z-=Math.sin(p.a)*v*dt;
+if(p.w==2){const dist=Math.hypot(T.x-g.position.x,T.z-g.position.z);g.position.y=p.d?g.position.y+45*dt:16+Math.min(300,dist*.62);g.rotation.x=p.d?.5:-.55}else g.position.y=p.d?g.position.y+16*dt:Math.min(90,10+p.age*28);
+g.rotation.y=Math.atan2(-Math.cos(p.a),Math.sin(p.a));g.rotation.z=Math.max(-.5,Math.min(.5,(p.bk||0)*.6));
+if(!p.d&&p.age>(p.w==2?1:3)&&Math.hypot(T.x-g.position.x,T.z-g.position.z)<(p.w==2?70:160)){p.d=1;shellAt(g.position.clone(),p.tk?p.tk.position.clone():p.tg.clone(),1.8,0,p.tk,.7)}
+if(p.age>30||g.position.z<-1100||Math.abs(g.position.x)>1300){scene.remove(g);planes.splice(i,1)}}}
+// particles
+const live=[],free=[],shells=[],fires=[],queue=[],tmp=new V();
+function sp(p,v,life,s0,s1,col,add,op,grav,drag){if(live.length>1200)return;let s=free.pop();if(!s)s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+const m=s.material;m.color.set(col);m.blending=add?THREE.AdditiveBlending:THREE.NormalBlending;s.position.copy(p);s.userData={v:v.clone(),life,age:0,s0,s1,op,grav,drag:drag||0};scene.add(s);live.push(s)}
+const sg=new THREE.SphereGeometry(1.1,8,6),smat=new THREE.MeshBasicMaterial({color:0xffe0a0});
+let shake=0,chase=null,chaseT=0,s4=false,nf=[];const rnd=()=>Math.random()-.5,after=(d,f)=>queue.push({t:mov+d,f});
+function snd(v,low,dur){if(!AC||mute)return;const n=AC.currentTime,s=AC.createBufferSource();s.buffer=NB;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(low,n);f.frequency.exponentialRampToValueAtTime(60,n+dur);const g=AC.createGain();g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);s.connect(f);f.connect(g);g.connect(AC.destination);s.start()}
+const vol=p=>Math.min(1,160/(30+cam.position.distanceTo(p)));
+function muzzle(i,k,tk){const s=ships[i];s.updateMatrixWorld(true);const p=s.userData.tips[k].getWorldPosition(new V());
+const sc=s.userData.sc;sp(p,new V(0,0,0),.14,12*sc,34*sc,0xffd9a0,true,1,0,0);sp(p,new V(0,2,-20),.2,6*sc,18*sc,0xff9a40,true,.9,0,2);
+for(let j=0;j<Math.ceil(6*sc);j++)sp(p,new V(rnd()*5,3+Math.random()*4,-(6+Math.random()*16)),2.8,5*sc,20*sc,0xcdbfb0,false,.5,-.5,.9);
+fl.position.copy(p);fl.intensity=7;s.userData.rc=1;shake+=sc*Math.min(.7,40/(cam.position.distanceTo(p)+20));
+if(tk)shellAt(p,tk.position.clone(),3.2,340,tk,sc);else{const tx=s.userData.x+40+rnd()*260,tz=-425-Math.random()*100;shellAt(p,new V(tx,Hh(tx,tz),tz),3.2+Math.random()*.5,340,null,sc)}}
+function shellAt(p,b,T,arc,tk,sc){sc=sc||1;const m=new THREE.Mesh(sg,smat);m.scale.setScalar(.6+.5*sc);m.position.copy(p);scene.add(m);const o={m,a:p.clone(),b,s:0,T,arc,tk,sc,prev:p.clone(),tr:0};shells.push(o);return o}
+function boom(p,sc){sc=sc||1;civs.forEach(c=>{if(Math.hypot(c.x-p.x,c.z-p.z)<160){c.vx=(c.x<p.x?-1:1)*(7+Math.random()*5);c.pan=1}});for(let j=0;j<Math.ceil(7*sc);j++)sp(p.clone().add(new V(rnd()*8,Math.random()*5,rnd()*8)),new V(rnd()*8,6+Math.random()*10,rnd()*8),.7+Math.random()*.5,12*sc,34*sc,j%2?0xff8a30:0xffd070,true,.95,0,1);
+for(let j=0;j<Math.ceil(9*sc);j++)sp(p.clone().add(new V(rnd()*10,Math.random()*5,rnd()*10)),new V(rnd()*8+3,7+Math.random()*9,rnd()*8),3.5+Math.random()*2.5,10*sc,40*sc,0x2b2622,false,.6,-1,.5);
+for(let j=0;j<Math.ceil(8*sc);j++)sp(p,new V(rnd()*40,15+Math.random()*30,rnd()*40),1.4,2.2,1,0x3a2f28,false,1,40,0);
+il.position.set(p.x,p.y+15,p.z);il.intensity=8*sc;shake+=Math.min(.9,55/(cam.position.distanceTo(p)+30));snd(.8*sc*vol(p),520,2.2);
+if(Math.random()<.4*sc){fires.push({p:p.clone(),e:0,n:0});if(fires.length>30)fires.shift()}}
+function reset(){live.forEach(s=>scene.remove(s));free.push(...live);live.length=0;shells.forEach(s=>scene.remove(s.m));shells.length=0;fires.length=0;queue.length=0;mov=0;chase=null;s4=false;
+nf=ships.map(s=>s.userData.t0+Math.random()*.6);ships.forEach(s=>{s.userData.rc=0});planes.forEach(p=>scene.remove(p.g));planes.length=0;FLG={};HW={};tor=star=msl=null;stg.visible=true;rub.visible=false;bridges.forEach(b=>{b.hit=0;b.sk=0;b.children.forEach(h=>{h.position.y=0;h.rotation.z=0})});tankers.forEach(t=>{t.hit=0;t.sk=0;t.rotation.set(0,0,0);t.position.set(t.userData.x0,0,t.userData.z0)});civs.forEach(c=>{c.pan=0;c.vx=(Math.random()-.5)*1.6})}
+reset();
+function sim(dt){extra(dt);for(let i=queue.length-1;i>=0;i--)if(queue[i].t<=mov){queue.splice(i,1)[0].f()}
+ships.forEach((s,i)=>{const U=s.userData;if(U.tips.length&&mov<265&&mov>=nf[i]){nf[i]=mov+U.gap*(.9+Math.random()*.3);snd(.9*U.sc*vol(s.position),900,1.6);U.tips.forEach((_,k)=>after(k*.1+Math.random()*.05,()=>muzzle(i,k)))}
+s.userData.wk+=dt;if(s.userData.wk>.9){s.userData.wk=0;sp(new V(s.userData.x-s.userData.L/2,.8,s.position.z+rnd()*3),new V(-1,0,rnd()*2),4,6,18,0xe8f0f4,false,.4,0,0)}});
+for(let i=shells.length-1;i>=0;i--){const h=shells[i];h.s+=dt/h.T;h.prev.copy(h.m.position);if(h.s>=1){scene.remove(h.m);boom(h.b,h.sc);if(h.tk)hitTk(h.tk);if(chase===h)chaseT=mov;shells.splice(i,1);h.dead=true;continue}
+const s=h.s;h.m.position.lerpVectors(h.a,h.b,s);h.m.position.y+=h.arc*s*(1-s);h.tr+=dt;if(h.tr>.05){h.tr=0;sp(h.m.position,new V(rnd()*2,rnd()*2,rnd()*2),.7,2,7,0xe6dccf,false,.4,0,0)}}
+fires.forEach(f=>{if(f.tk){if(f.tk.position.y<-13)return;f.p.set(f.tk.position.x+f.ox,f.tk.position.y+14,f.tk.position.z)}f.e+=dt;while(f.e>.14){f.e-=.14;f.n++;const q=f.p.clone().add(new V(rnd()*6,0,rnd()*6));sp(q,new V(2,6+Math.random()*4,0),.9,6,2,0xff7a2a,true,.8,0,0);if(f.n%2)sp(q,new V(4,5,rnd()),4.5,6,30,0x2a2522,false,.35,-.4,.2)}});
+fl.intensity*=Math.exp(-14*dt);il.intensity*=Math.exp(-6*dt)}
+const camP=new V(),camL=new V(),dP=new V(),dL=new V(),sx=i=>ships[i].userData.x;
+const RAD='<div class="rad"><i class="sw"></i>'+Array.from({length:30},()=>'<u style="left:'+(10+Math.random()*80|0)+'%;top:'+(10+Math.random()*80|0)+'%"></u>').join('')+'<small>RADAR / 電探 ― CONTACTS 30+</small></div>',HELI='<div class="hl"><b>● REC</b> LIVE ・ NY4 NEWS</div>';
+const LOC=[[1,13,'昭和十七年(1942)二月 太平洋某所 / 連合艦隊 主力部隊<br>FEB 1942 — PACIFIC OCEAN, COMBINED FLEET MAIN BODY'],[47,60,'2026年12月8日 06:45 AM / 米国ニューヨーク・ローワー湾沖<br>DEC 8, 2026 — LOWER BAY, NEW YORK, USA']];
+const SUB=[[20,26,'電探ニ異常反応アリ！ 羅針儀、回転止マラズ！','Radar anomaly! The compass will not stop spinning!'],[27,34,'総員、対ショック防御！ 衝撃ニ備エヨ！','All hands, brace for impact!'],
+[52,58,'前方、濃霧晴レマス！ ……何ダ、アノ巨大ナル鉄ノ要塞群ハ！？','The fog is lifting! ...What are those giant iron fortresses?!'],[58,65,'米沿岸警備隊より所属不明の軍艦へ。直チニ官姓名ヲ名乗レ。','"USCG Sector New York to unidentified warships in Lower Bay. Identify yourselves immediately."'],
+[80,87,'電探ニ敵大船団並ビニ超大型要塞群ヲ探知！ 敵主力根拠地ト認ム！','Radar: a vast enemy fleet and giant fortresses. This is their main base!'],[87,94,'先制攻撃アルノミ！ 全艦、第一戦闘配置！ 水雷戦隊、突撃セヨ！','Strike first! All ships, battle stations! Torpedo squadrons, charge!'],
+[96,101,'水雷戦隊、魚雷戦！ 撃テーッ！','Torpedo attack! Fire!'],[102,109,'「メーデー、メーデー！ 魚雷接近、方位180！ 衝撃ニ備エヨ！」','"Mayday, Mayday! Torpedoes in the water! Bearing 180—brace for impact!"'],
+[147,155,'第一航空戦隊・第五航空戦隊、攻撃隊発艦始メ！ 皇国ノ興廃コノ一戦ニアリ！','First and Fifth Carrier Divisions, launch the strike! The fate of the Empire rests on this battle!'],[172,180,'主砲、交互撃チ方始メ！ 目標、敵巨大要塞群！ 撃チーッ！','Main guns, alternate salvo! Target: the enemy fortresses! Fire!'],
+[212,220,'「全部隊、マンハッタンガ艦砲射撃ヲ受ケテイル！ 自由ノ女神ガ消エタ！」','"All units, Manhattan is under heavy naval bombardment! The Statue of Liberty is gone—the Lady is down!"'],[228,236,'「ナンダアレハ、零戦ダト！？ 撃ッテ来ル！ メーデー、被弾、墜落スル！」','"What the hell is that—a Zero?! He is firing! Mayday, we are hit, going down—!"'],
+[246,254,'艦爆隊、突撃セヨ！ 敵橋梁ヲ粉砕セヨ！','Dive bombers, attack! Smash the bridges!'],[268,276,'NORAD ヨリ全攻撃編隊。兵装自由。フォックス・スリー、LRASM発射。','"NORAD to all strike packages: Weapons free. Fox Three—LRASMs away on hostile surface group."'],
+[277,285,'上空ニ異常ナル発光体多数！ 電探ニ映ラズ！ 速スギルッ！ 対空戦闘急ゲ！','Countless lights in the sky! Not on radar! Too fast! Anti-air, hurry!'],[298,306,'「翔鶴」「瑞鶴」大火災！ 艦橋被弾！ ……無念ナリ、総員退艦！','Shokaku and Zuikaku are burning! The bridge is hit! ...Damn it. Abandon ship!'],
+[326,333,'「先頭ノ戦艦ニ直撃。二次爆発多数。目標、沈ミツツアリ。」','"Direct hits on the lead battleship. Multiple secondary explosions confirmed. Target is sinking."']];
+const shots=[
+[0,15,'',k=>{const b=ships[0].userData;camP.set(b.x-260+k*300,2+Math.pow(Math.max(0,k-.55)/.45,2)*150,-75+k*85);camL.set(b.x+60-k*140,10-k*10,k>.8?50:0)}],
+[15,35,'',k=>{const b=ships[1].position;camP.set(b.x-60+k*60,200-k*165,120);camL.set(b.x,10,0);roll=k*6.28}],
+[35,45,'',k=>{const b=ships[0].userData;camP.set(b.x-30,25,60);camL.set(b.x+30,15,-80)}],
+[45,65,'',k=>{const b=ships[0].userData;camP.set(b.x-10,38,12);camL.set(b.x+(1-k)*150,40+k*20,-30-k*450)},0],
+[65,78,'',k=>{const b=ships[0].userData;camP.set(b.x-24+k*16,38-k*4,32-k*22);camL.set(b.x-1,32,0)},0],
+[78,95,'',k=>{const b=ships[0].userData;camP.set(b.x-1,34,6);camL.set(b.x-1,30,-100)},0,RAD],
+[95,115,'',k=>{const a=ships[20].position;if(tor)fol(tor,9,2.4,tankers[0].position);else{camP.set(a.x-50,6,a.z+20);camL.set(a.x+40,2,a.z-60)}}],
+[115,145,'',k=>{const t=tankers[2].position,a=k*1.6-.4;camP.set(t.x+Math.sin(a)*140,10+k*20,t.z+Math.cos(a)*140);camL.set(t.x,14,t.z)}],
+[145,170,'',k=>{const p=HW[0];if(p&&p.g.parent){const g=p.g;g.updateMatrixWorld(true);camP.copy(g.localToWorld(new V(6.4,.3,.3)));camL.copy(g.localToWorld(new V(6.4,-.4,-40)));roll=.7}else{const c=ships[7];camP.set(c.userData.x-40,16,c.position.z+90);camL.set(c.userData.x+20,16,c.position.z)}},7],
+[170,200,'',k=>{const x=ships[5].userData.x-40+k*(ships[0].userData.x-ships[5].userData.x+130);camP.set(x,7,52);camL.set(x+60,12,-20)},3],
+[200,225,'',k=>{const h=star;if(h&&!h.dead){const d=tmp.subVectors(h.m.position,h.prev).normalize();camP.copy(h.m.position).addScaledVector(d,-14);camP.y+=3;if(h.s>.9)camP.x+=(h.s-.9)*900;camL.copy(h.m.position).addScaledVector(d,40);roll=mov*9}else if(!h){camP.set(ships[0].userData.x-6,22,52);camL.set(ships[0].userData.x+20,18,-90)}else camL.copy(stat.position)},0],
+[225,245,'',k=>{const y=k<.68?118-20*k:104-(k-.68)/.32*100;camP.set(150-110*k,y,-150-200*k);const kk=Math.max(0,Math.min(1,(k-.35)/.3));zero.visible=k>.35&&k<.7;zero.position.set(camP.x,camP.y-6,camP.z-330*(1-kk));if(k<.35)camL.set(0,30,-560);else camL.copy(zero.position);if(k>.4&&k<.66)for(let i=0;i<2;i++)sp(zero.position,new V(rnd()*8,rnd()*8-6,260),.5,2,1,0xffe080,true,1,0,0);if(k>.68){roll=(k-.68)*30;shake=Math.max(shake,.6)}blk=k>.93?(k-.93)/.07:0},null,HELI],
+[245,265,'',k=>{const p=HW[2];if(p&&p.g.parent){const g=p.g,d=new V(0,0,-1).applyQuaternion(g.quaternion);camP.copy(g.position).addScaledVector(d,5);camP.y+=1.5;camL.copy(camP).addScaledVector(d,100);shake=Math.max(shake,.15)}else camL.set(360,10,-385)},null,'<div class="ms"><i></i>NOSE CAM</div>'],
+[265,290,'',k=>{if(msl&&!msl.dead){const d=tmp.subVectors(msl.m.position,msl.prev).normalize();camP.copy(msl.m.position);camL.copy(camP).addScaledVector(d,60);roll=mov*.4}else{camP.set(ships[6].userData.x-90,80,ships[6].position.z+120);camL.copy(ships[6].position)}},null,'<div class="ms"><i></i>LRASM ・ TERMINAL LOCK</div>'],
+[290,335,'',k=>{const o=[6,7,10,11,22,28,1,0],n=Math.min(7,Math.floor((mov-290)/5.5)),p=ships[o[n]].position,a=mov*.5;camP.set(p.x+Math.sin(a)*70,6+Math.sin(mov*1.7)*1.5,p.z+Math.cos(a)*70+30);camL.set(p.x,p.y+14,p.z);shake=Math.max(shake,.18)}],
+[335,360,'',k=>{const b=ships[0].position;camP.set(b.x+78,3+k*k*170,50-k*40);camL.set(b.x+10-k*50,10+k*45,-k*520)},0]];
+const cap=$('cap'),ttl=$('ttl'),fade=$('fade'),endc=$('end');let curCap='';
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-(frame.l||now))/1000,.05);frame.l=now;const d=paused?0:dt;wt+=d;
+if(playing&&!paused){mov+=d;sim(d);if(mov>=TT)reset()}
+for(let i=0;i<wp.count;i++)wp.setY(i,wy(wx[i],wz[i],wt));wp.needsUpdate=true;
+const pd=d*(mov>=118&&mov<138?.35:1);for(let i=live.length-1;i>=0;i--){const s=live[i],u=s.userData;u.age+=pd;if(u.age>=u.life){scene.remove(s);free.push(s);live.splice(i,1);continue}
+const k=u.age/u.life;u.v.y-=u.grav*pd;u.v.multiplyScalar(Math.max(0,1-u.drag*pd));s.position.addScaledVector(u.v,pd);const z=u.s0+(u.s1-u.s0)*Math.sqrt(k);s.scale.set(z,z,1);s.material.opacity=u.op*Math.min(1,k*12)*(1-k)}
+ships.forEach((s,i)=>{const u=s.userData,dd=u.dd?Math.min(25,Math.max(0,mov-85)):0,sk=Math.max(0,mov-u.hitT-5);u.x=u.x0+4*Math.min(mov,95)+dd*7;u.z=u.z0-(u.dd?Math.min(1,dd/12)*130:0);u.rc*=Math.exp(-3*d);s.visible=sk*.9<26;s.position.set(u.x,wy(u.x,u.z,wt)*(.2+u.L/260)*.45-sk*.9,u.z+u.rc*.8);s.rotation.z=Math.sin(wt*.7+i)*.025*(1+ST)+Math.min(.35,sk*.012);s.rotation.x=Math.sin(wt*.9+i*2)*.02*(1+ST)+u.rc*.03+Math.min(1.2,sk*.04)*(i%2?1:-1)});
+let sh=shots[0],idx=0;for(let i=0;i<shots.length;i++)if(mov>=shots[i][0])idx=i;sh=shots[idx];if(idx!==8)s4=false;
+fv=46+(mov>35&&mov<47?74*Math.min(1,(mov-35)/8)*(mov<45?1:Math.max(0,1-(mov-45)/2)):0);roll=0;blk=0;sh[3]((mov-sh[0])/(sh[1]-sh[0]),dt);const OV=sh[5]||'';if(ov.dataset.o!==OV){ov.dataset.o=OV;ov.innerHTML=OV}const F=sh[4];hud.style.opacity=F==null||!playing?0:1;if(F!=null&&hud.dataset.f!=F){hud.dataset.f=F;hud.innerHTML='<b>'+FL[F][0]+'</b> '+FL[F][1]+'　'+SPEC[FL[F][2]]}
+shake*=Math.exp(-4*d);cam.position.copy(camP).add(tmp.set(rnd(),rnd(),rnd()).multiplyScalar(shake*1.6));cam.lookAt(camL);cam.rotateZ(rnd()*shake*.03+roll);if(Math.abs(cam.fov-fv)>.01){cam.fov=fv;cam.updateProjectionMatrix()}
+sky.position.copy(cam.position);
+const sb=SUB.find(a=>mov>=a[0]&&mov<a[1]),c=playing&&sb?sb[2]+sb[3]:'';if(c!==curCap){curCap=c;if(sb)cap.innerHTML='<span>'+sb[2]+'</span><br><small>'+sb[3]+'</small>';cap.style.opacity=c?1:0}const lc=LOC.find(a=>mov>=a[0]&&mov<a[1]),l2=playing&&lc?lc[2]:'';if(l2!==locC){locC=l2;if(lc)$('loc').innerHTML=lc[2];$('loc').style.opacity=l2?1:0}
+ttl.style.opacity=playing&&mov>.9&&mov<4.6?1:0;endc.style.opacity=playing&&mov>345?1:0;
+fade.style.opacity=!playing?1:Math.max(mov<1?1-mov:0,mov>357?(mov-357)/3:0,blk);
+ST=mov<42?1:Math.max(0,1-(mov-42)/22);FG=0;const fk=Math.max(ST,FG);scene.fog.near=200-190*fk;scene.fog.far=1800-1350*fk;scene.fog.color.copy(fc0).lerp(fc1,ST);sky.material.color.setRGB(1-.75*ST,1-.7*ST,1-.6*ST);sun.material.opacity=1-ST;dl.intensity=1.1*(1-ST*.7);
+if(ST>.5&&!paused&&Math.random()<.03)lt=1;lt*=.88;
+$('flash').style.opacity=playing?Math.max(mov>35?Math.min(1,(mov-35)/8)*(mov<45?1:Math.max(0,1-(mov-45)/2.5)):0,lt*.55*ST*(mov<35?1:0)):0;if(playing&&mov>44&&mov<46)shake=Math.max(shake,.5);if(document.activeElement!==$('sk'))$('sk').value=mov;civUpdate(d);R.render(scene,cam)}
+$('go').onclick=()=>{try{AC=new (window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}catch(e){AC=null}
+reset();playing=true;$('go').style.display='none';$('ui').style.display='flex'};
+$('bp').onclick=()=>{paused=!paused;$('bp').textContent=paused?'▶':'Ⅱ'};
+$('bm').onclick=()=>{mute=!mute;$('bm').style.opacity=mute?.4:1};
+$('br').onclick=()=>{reset();paused=false;$('bp').textContent='Ⅱ'};
+$('sk').oninput=e=>seek(+e.target.value);
+requestAnimationFrame(frame);
+</script></body></html>

@@ -5,7 +5,8 @@
 <meta name="claude:search" content="映画風の3Dデモ。1942年の連合艦隊が2026年のニューヨーク沖に出現し、艦砲・航空機・曳光弾・波が入り乱れる360秒の物語。Three.js製。">
 <style>
 html,body{height:100%;margin:0;background:#000;overflow:hidden;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#f1e2c6}
-canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;filter:contrast(1.06) saturate(1.12)}
+#vg:before{content:"";position:absolute;inset:-20px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");opacity:.07;mix-blend-mode:overlay;animation:gr .4s steps(3) infinite}@keyframes gr{to{transform:translate(-14px,9px)}}
 .bar{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:2}
 #b1{top:0}#b2{bottom:0}
 #cap{position:fixed;left:0;right:0;bottom:13vh;text-align:center;font-size:clamp(14px,2.3vw,24px);letter-spacing:.25em;text-shadow:0 2px 10px #000;z-index:3;opacity:0;transition:opacity .8s}
@@ -41,7 +42,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),V=THREE.Vector3,TT=360;
-const R=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.25;document.body.prepend(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd69a78,200,1800);
 const cam=new THREE.PerspectiveCamera(46,1,1,30000);
 function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
@@ -184,7 +185,7 @@ ships.forEach((s,i)=>{if(i!=6)ev('m'+i,s.userData.hitT-2.4,()=>shellAt(new V(s.u
 ev('mut',318,()=>{for(let j=0;j<5;j++)after(j*.2,()=>boom(ships[1].position.clone().add(new V(rnd()*40,10,rnd()*12)),1.6))});
 if(mov>262&&mov<340)for(let n=0;n<2;n++){const s=ships[Math.random()*30|0];if(s.visible)sp(s.position.clone().add(new V(rnd()*30,12,rnd()*8)),new V(rnd()*60,200+Math.random()*100,rnd()*60-30),1.1,2,1.2,0xffd070,true,1,0,0)}
 tankers.forEach(t=>{const u=t.userData;t.position.x=u.x0+1.5*Math.min(mov,120);t.position.z=u.z0;if(t.hit){t.sk+=dt;const k=Math.max(0,t.sk-2);t.rotation.x=Math.min(.5,k*.045);t.rotation.z=Math.min(.1,k*.01);t.position.y=-k*.9}else t.position.y=wy(t.position.x,t.position.z,wt)*.3});
-for(let i=FALL.length-1;i>=0;i--){const b=FALL[i];b.fall=Math.min(1,b.fall+dt/3.5);const k=b.fall;b.parts.forEach(q=>{if(q.i<0)return;mm.compose(new V(q.x,q.y0*(1-k)+(q.h*(1-k*.93))/2+.5,q.z),QR,new V(q.w,q.h*(1-k*.93)+.1,q.d));IM.setMatrixAt(q.i,mm)});IM.instanceMatrix.needsUpdate=true;if(k<1)for(let j=0;j<2;j++)sp(new V(b.x+rnd()*b.w,Math.random()*b.h*(1-k),b.z+rnd()*b.d),new V(rnd()*6,2,rnd()*6),2.5,10,30,0x8a8278,false,.55,-.2,.4);else FALL.splice(i,1)}
+for(let i=FALL.length-1;i>=0;i--){const b=FALL[i];if(!b.tt){b.tt=2.5+b.h/35;snd(.8*vol(new V(b.x,0,b.z)),240,b.tt)}b.fall=Math.min(1,b.fall+dt/b.tt);const k=Math.pow(b.fall,1.6);b.parts.forEach(q=>{if(q.i<0)return;mm.compose(new V(q.x+(k<1?rnd()*k*2.5:0),q.y0*(1-k)+(q.h*(1-k*.93))/2+.5,q.z),QR,new V(q.w,q.h*(1-k*.93)+.1,q.d));IM.setMatrixAt(q.i,mm)});IM.instanceMatrix.needsUpdate=true;if(k<1)for(let j=0;j<5;j++)sp(new V(b.x+rnd()*b.w,Math.random()*b.h*(1-k),b.z+rnd()*b.d),new V(rnd()*6,2,rnd()*6),2.5,10,30,0x8a8278,false,.55,-.2,.4);else{FALL.splice(i,1);BIGDUST(b)}}
 if(bt&&bt.position.y>-13){bl.position.set(bt.position.x,bt.position.y+16,bt.position.z);bl.intensity=3+Math.random()*3}else bl.intensity=0;
 bridges.forEach(b=>{if(b.hit){b.sk+=dt;const k=Math.min(3,b.sk);b.children.forEach((h,i)=>{h.position.y=-k*k*2;h.rotation.z=(i?1:-1)*k*.2})}});
 for(let i=planes.length-1;i>=0;i--){const p=planes[i],g=p.g,T=p.tk?p.tk.position:p.tg;p.age+=dt;
@@ -265,6 +266,7 @@ A(new THREE.BoxGeometry(4.6,.12,1.3),a,0,.05,3.8);A(new THREE.BoxGeometry(.12,1.
 A(new THREE.SphereGeometry(.55,10,8),new THREE.MeshPhongMaterial({color:0x7aa8c8,transparent:true,opacity:.75}),0,.62,-.3).scale.set(1,.85,2.4);
 A(new THREE.CylinderGeometry(.3,.3,2.4,8),M(0xb9c0b0),0,-.85,-.6,[Math.PI/2,0,0]);
 const rm=new THREE.MeshBasicMaterial({color:0xcc1a1a,side:THREE.DoubleSide});[-3.6,3.6].forEach(x=>A(new THREE.CircleGeometry(.85,14),rm,x,-.1,.2,[-Math.PI/2,0,0]));[-1,1].forEach(s=>A(new THREE.CircleGeometry(.5,12),rm,s*.8,.05,1.7,[0,Math.PI/2,0]));
+[-1,1].forEach(s=>{A(new THREE.CylinderGeometry(.06,.06,1.3,5),k,s*2,-.1,-1.3,[Math.PI/2,0,0]);A(new THREE.CylinderGeometry(.09,.07,.5,5),k,s*.55,-.3,-3.4,[Math.PI/2,0,0]);A(new THREE.CylinderGeometry(.05,.05,.7,4),k,s*.2,-.9,.4)});
 const pr=new THREE.Group();pr.position.z=-4.5;g.add(pr);for(let i=0;i<3;i++){const b=new THREE.Group();b.rotation.z=i*2.094;const bl=new THREE.Mesh(new THREE.BoxGeometry(.26,1.8,.05),k);bl.position.y=.9;b.add(bl);pr.add(b)}
 g.userData.pr=pr;g.scale.setScalar(2);return g}
 // ---- 米軍戦闘攻撃機 ----
@@ -274,6 +276,7 @@ const sh=new THREE.Shape();[[-5.2,-1.6],[-5.2,-.8],[0,1.8],[5.2,-.8],[5.2,-1.6],
 A(new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}),m,0,-.2,.6,[-Math.PI/2,0,0]);
 [-1,1].forEach(s=>{A(new THREE.BoxGeometry(.14,2.2,1.6),m,s*.9,1.1,3.6,[0,0,-s*.3]);A(new THREE.BoxGeometry(.7,.6,2.2),d,s*.9,-.2,-1.2);A(new THREE.BoxGeometry(1.8,.12,1.1),m,s*1.3,0,3.9)});
 A(new THREE.SphereGeometry(.5,8,6),new THREE.MeshPhongMaterial({color:0x3a5870,emissive:0x0a1420}),0,.55,-1.9).scale.set(1,.8,2.2);
+[-1,1].forEach(s=>{A(new THREE.CylinderGeometry(.1,.1,2.8,6),new THREE.MeshPhongMaterial({color:0xdddddd}),s*5.3,-.15,.6,[Math.PI/2,0,0]);A(new THREE.CylinderGeometry(.18,.18,1.4,6),d,s*3,-.5,.8,[Math.PI/2,0,0]);A(new THREE.BoxGeometry(.1,.4,1),d,s*3,-.25,.8)});
 const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xff8a40,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));gl.scale.set(6,6,1);gl.position.z=4.6;g.add(gl);g.userData.glow=gl;g.scale.setScalar(2);return g}
 function mkBoat(L,B,hc,tc,lc){const g=new THREE.Group(),M=c=>new THREE.MeshPhongMaterial({color:c,flatShading:true}),sh=new THREE.Shape();sh.moveTo(-L/2,-B/2);sh.lineTo(-L/2,B/2);sh.lineTo(L*.25,B/2);sh.lineTo(L/2,0);sh.lineTo(L*.25,-B/2);sh.closePath();
 const h=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:B*.45,bevelEnabled:false}),M(hc));h.rotation.x=-Math.PI/2;h.position.y=-B*.15;g.add(h);
@@ -299,9 +302,25 @@ else if(kind==0||kind==2){const tk=/^(tak|myo|mog|ton)$/.test(key);if(tk){mast(B
 else{mast(B*(.8+r*.5),1);A(Bx(L*.1,.25,.4),dg,L*.18,fh+.4,0);if(key=='nga'&&i==18)plane(L*.18,fh+.7,0,0xdddddd);A(Cy(B*.07,B*.1,B*.4*q[7],10),MT(0x2e3236),-L*.18,fh+B*.2*q[7],0,0,.12)}}
 else{}
 if(key=='kag'||key=='shi'||key=='aki'){const d2=key=='aki';[-.1,.14].forEach((x,k)=>A(Cy(B*.1,B*.1,B*.5,8),dg,x*L,fh+B*.35,0,Math.PI/2));A(Bx(B*.5,.25,B*.25),dg,-L*.4,fh+.3,0);A(Bx(B*.5,.25,B*.25),dg,-L*.36,fh+.3,B*.3);if(d2){[.3,-.3].forEach(x=>A(Cy(B*.22,B*.25,B*.3,10),gy,x*L,fh+B*.15,0));mast(B*.9,1)}else{mast(B*(.5+r*.4),1);if(key=='kag'&&r>.4)A(Bx(B*.3,B*.3,B*.3),gy,tx,top+B*.2,0)}}});}
+var WT=[];
+// ---- さらなるモデリング: 艦の舰体細部・港の桀橋とクレーン・ビルの給水塔 ----
+{const dk=new THREE.MeshPhongMaterial({color:0x22262a,flatShading:true}),gm=new THREE.MeshPhongMaterial({color:0x6d747b,flatShading:true}),Bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+ships.forEach((s,i)=>{const u=s.userData,b=s.children[0],L=u.L,B=u.B,fh=u.H-u.B,kind=SP[FL[i][2]][6],A=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);b.add(o);return o};
+[-1,1].forEach(z=>{A(Bx(L*.55,Math.max(.2,B*.025),.06),dk,-L*.1,fh-Math.max(.6,B*.06),z*B*.495);if(kind!=1&&B>5)for(let k=0;k<4;k++){const x=-L*.18+k*L*.09;A(Bx(B*.07,B*.07,B*.1),gm,x,fh-B*.05,z*B*.5);A(new THREE.CylinderGeometry(B*.012,B*.015,B*.1,5),dk,x,fh-B*.05,z*B*.56).rotation.x=Math.PI/2}A(new THREE.CylinderGeometry(B*.04,B*.04,B*.04,6),dk,L*.44,fh-B*.08,z*B*.2)});
+A(Bx(L*.04,.15,B*.5),dk,L*.46,fh+.1,0)});
+const pm=new THREE.MeshPhongMaterial({color:0x5a5248,flatShading:true}),pI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),pm,60),M4=new THREE.Matrix4(),QI=new THREE.Quaternion(),pts=[];
+for(let x=mwx(200);x<mwx(330);x+=14)for(let z=mwz(330);z<mwz(520);z+=14){if(!landAt(x,z))continue;if(!landAt(x+36,z)&&!landAt(x+60,z))pts.push([x,z,1]);else if(!landAt(x-36,z)&&!landAt(x-60,z))pts.push([x,z,-1])}
+for(let n=0;n<60&&pts.length;n++){const p=pts.splice(Math.random()*pts.length|0,1)[0];M4.compose(new V(p[0]+p[2]*28,2.8,p[1]),QI,new V(56,1.4,9));pI.setMatrixAt(n,M4);if(n<10){const g=new THREE.Group(),cr=new THREE.MeshPhongMaterial({color:0xb03a2e,flatShading:true}),a=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(Bx(w,h,d),cr);m.position.set(x,y,z);g.add(m)};[-4,4].forEach(z=>[-1,1].forEach(x=>a(1.2,18,1.2,x*3,12,z)));a(8,2,11,0,21,0);a(40,1.2,2,p[2]*17,22,0);a(3,3,4,0,20,0);g.position.set(p[0]+p[2]*30,0,p[1]);scene.add(g)}}
+pI.count=Math.min(60,60);pI.frustumCulled=false;scene.add(pI);
+const w1=new THREE.MeshPhongMaterial({color:0x6a4a30,flatShading:true}),w2=new THREE.MeshPhongMaterial({color:0x4a3a2a,flatShading:true});
+BL.filter(q=>q.h>18&&q.h<80&&Math.random()<.35).slice(0,50).forEach(q=>{const g=new THREE.Group(),t=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,4,8),w1),c=new THREE.Mesh(new THREE.ConeGeometry(2.8,1.6,8),w2),l=new THREE.Mesh(Bx(4,2,4),w2);l.position.y=1;t.position.y=4;c.position.y=6.8;g.add(l,t,c);g.position.set(q.x+rnd()*q.w*.3,q.h+1,q.z);scene.add(g);WT.push([g,q])})}
 // ---- NY: 車(停電・爆発で逃走) ----
 const CM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),140),cp=new V(),cs=new V(1.7,1.4,4),cz=new V(0,0,0);CM.frustumCulled=false;scene.add(CM);
 for(let i=0;i<140;i++){const q=manPt(0),v=(Math.random()<.5?-1:1)*(6+Math.random()*5),s0=rnd()*200;CARS.push({x0:q.x,z0:q.z,s:s0,s0,v,v0:v,pan:0});_c.setHSL(Math.random()<.35?.14:Math.random(),.7,.45);CM.setColorAt(i,_c)}
+function BIGDUST(b){const c=new V(b.x,5,b.z);for(let j=0;j<22;j++){const a=j/22*6.283,v=16+Math.random()*12;sp(c,new V(Math.cos(a)*v,3+Math.random()*4,Math.sin(a)*v),5+Math.random()*3,18,60+b.h*.35,0xa39a8c,false,.7,-.1,.5)}
+for(let j=0;j<10;j++)sp(new V(b.x+rnd()*b.w,8+j*4,b.z+rnd()*b.d),new V(rnd()*3,8+Math.random()*8,rnd()*3),6+Math.random()*4,14,40+b.h*.4,0x4a443e,false,.55,-.4,.2);
+for(let j=0;j<8;j++)sp(c,new V(rnd()*30,18+Math.random()*30,rnd()*30),1.8,2.5,1,0x5a4a3a,false,1,40,0);
+fires.push({p:new V(b.x,8,b.z),e:0,n:0});if(fires.length>30)fires.shift();shake+=Math.min(.8,70/(cam.position.distanceTo(c)+40));snd(.9*vol(c),200,3);il.position.set(b.x,20,b.z);il.intensity=5}
 function OIL(d){if(!d)return;tankers.forEach(t=>{if(t.hit&&t.sk>2&&t.position.y>-30&&Math.random()<d*12){sp(new V(t.position.x+rnd()*130,.8,t.position.z+rnd()*34),new V(rnd()*2,3+Math.random()*3,0),1.1,7,3,0xff7a2a,true,.8,0,0);if(Math.random()<.4)sp(new V(t.position.x+rnd()*130,3,t.position.z),new V(3,6,rnd()*2),4,8,34,0x1d1a18,false,.4,-.3,.2)}});if(playing&&mov>128&&mov<300&&Math.random()<d*1.3)tone(Math.random()<.5?700:920,.5,.012)}
 function X0(){if(!X1)return;jets.forEach(j=>scene.remove(j.g));jets.length=0;TQ.forEach((o,i)=>{o.a=9;o.l=0;TD.scale.setScalar(0);TD.updateMatrix();TM.setMatrixAt(i,TD.matrix)});TM.instanceMatrix.needsUpdate=true;
 [cutter,...FER].forEach(o=>o&&scene.remove(o));cutter=null;FER.length=0;RIP.length=0;CARS.forEach(c=>{c.pan=0;c.v=c.v0;c.s=c.s0})}
@@ -315,6 +334,8 @@ ev('jD',236,()=>JT(2));ev('jA',262,()=>JT(4));ev('jB',283,()=>JT(4));ev('jC',310
 function JT(n){for(let i=0;i<n;i++)after(i*.7,()=>{const t=ships[[0,1,2,5,6,7,10,11][Math.random()*8|0]],g=mkJet();g.rotation.order='YXZ';g.rotation.y=Math.PI;g.position.set(t.position.x+rnd()*160,300,-2300);scene.add(g);jets.push({g,t,tz:t.position.z,kill:Math.random()<.4,f:0,dead:0})})}
 // ---- 毎フレーム演出(波・艦・曳光弾・NY) ----
 function FX(d){
+WT.forEach(w=>{w[0].visible=w[1].fall==null});
+sh2.position.copy(sun.position);sh2.material.opacity=.55*sun.material.opacity;
 UL.value=mov<170?.6:Math.min(.99,.6+(mov-170)/60*.39)-(mov>165&&mov<240&&Math.sin(wt*31)>.88?.2:0);
 ships.forEach((s,i)=>{const u=s.userData,mv=mov<95||(u.dd&&mov<115),sx=u.x,sz=s.position.z,l3=u.L*.3;WK[i]={x:sx,z:sz,L:u.L,B:u.B,f:mv?1:.25};
 const hb=wy(sx+l3,sz,wt),hs=wy(sx-l3,sz,wt),hc=wy(sx,sz,wt);s.position.y+=((hb+hs+hc)/3)*.95+.4+ST*1.2-hc*(.2+u.L/260)*.45;s.rotation.z+=Math.atan((hb-hs)/(2*l3))*.9;s.rotation.x-=Math.atan((wy(sx,sz+u.B*.6,wt)-wy(sx,sz-u.B*.6,wt))/(u.B*1.2))*.6;
@@ -340,7 +361,10 @@ CARS.forEach((c,i)=>{c.s+=c.v*d;if(!c.pan&&Math.abs(c.s)>120)c.v=-c.v;cp.set(c.x
 // ---- 字幕・場所の追加(物語) ----
 SUB.push([3,10,'「本日ノ海、荒レ模様。 針路変エズ、前進ヲ続ケヨ。」','"The sea is rough tonight. Hold your course."'],[37,46,'……光ガ、海ヲ呑ンダ。','...The light swallowed the sea.'],[66,79,'「本船ハ民間ノ連絡船。 子供ガ乗ッテイル。 撃タナイデクレ！」','"This is a civilian ferry. There are children aboard. Do not fire!"'],[109,119,'沿岸警備隊ノ巡視艇、沈ミツツアリ……生存者、海上ヲ漂ウ。','The Coast Guard cutter is going down... survivors drift in the water.'],[129,146,'「緊急放送。 全市民ハ直チニ地下鉄ヘ避難セヨ。 繰リ返ス、コレハ訓練デハナイ。」','"Emergency broadcast: all residents, take shelter in the subway. This is not a drill."'],[181,189,'マンハッタン全域、停電。 街ノ灯ガ消エテ行ク。','Blackout across Manhattan. The city lights are going out.'],[199,211,'「橋ヲ渡レ！ 北ヘ！ 走レ！」 ── 逃ゲ惑フ人々','"Cross the bridge! North! Run!" — the crowds flee.'],[237,245,'米軍攻撃機、低空侵入！ 三十粍機関砲ノ曳光弾ガ海面ヲ薙グ！','US attack jets sweep in low — 30mm cannon fire rakes the water!'],[255,267,'二五粍機銃、全力射撃！ 対空砲火、弾幕ヲ張レ！','25mm guns, full fire! Throw up a barrage!'],[286,297,'敵機、煙ヲ曳キ墜落ス！ ……ダガ、敵ハ幾ラデモ湧イテ来ル。','An enemy jet trails smoke and falls — but more keep coming.'],[316,325,'「陸奥」艦長ヨリ最期ノ電文：『我ガ砲ハ、未来ニ届イタ。』','Mutsu’s last message: “Our guns reached the future.”'],[334,338,'……ソシテ海ハ、再ビ静カニナッタ。','...And the sea grew quiet again.']);
 LOC.push([96,104,'2026年12月8日 06:58 AM / ニューヨーク港 ― 最初ノ砲声<br>06:58 AM — THE FIRST SHOT'],[160,168,'2026年12月8日 07:21 AM / ロウアー・マンハッタン<br>07:21 AM — LOWER MANHATTAN UNDER FIRE'],[262,270,'2026年12月8日 07:50 AM / ニューヨーク上空<br>07:50 AM — US FORCES RESPOND']);
-SUB.push([168,172,'撃テ！ 撃チ続ケヨ！','Keep firing!'],[220,227,'ホワイトハウスヨリ全軍ニ通達：「反撃セヨ。」','From the White House to all forces: "Strike back."']);X1=1;
+SUB.push([168,172,'撃テ！ 撃チ続ケヨ！','Keep firing!'],[220,227,'ホワイトハウスヨリ全軍ニ通達：「反撃セヨ。」','From the White House to all forces: "Strike back."']);water.material.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*1.15,fr*.6);\n#include <dithering_fragment>')};water.material.needsUpdate=true;
+const sh2=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xff9a60,blending:THREE.AdditiveBlending,transparent:true,fog:false,depthWrite:false,opacity:.5}));sh2.scale.set(2600,2600,1);scene.add(sh2);
+ships.forEach(s=>s.traverse(o=>{if(o.material&&o.material.shininess!==undefined&&!o.material.transparent){o.material.shininess=45;o.material.specular.setHex(0x555044)}}));
+X1=1;
 
 const shots=[
 [0,15,'',k=>{const b=ships[0].userData;camP.set(b.x-260+k*300,2+Math.pow(Math.max(0,k-.55)/.45,2)*150,-75+k*85);camL.set(b.x+60-k*140,10-k*10,k>.8?50:0)}],
